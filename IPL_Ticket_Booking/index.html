@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="IPL 2026 match schedules and ticket booking">
+    <title>IPL 2026 Ticket Booking</title>
+
+    <!-- CSS Link -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+
+    <header id="home">
+        <h1>IPL 2026 Ticket Booking</h1>
+
+        <nav class="navbar" aria-label="Main navigation">
+            <ul class="nav-links">
+                <li><a href="#matches">Matches</a></li>
+                <li><a href="booking.html">Book Ticket</a></li>
+                <li><a href="#my-bookings">My Bookings</a></li>
+                <li><a href="#guidelines">Guidelines</a></li>
+            </ul>
+        </nav>
+    </header>
+
+    <main>
+
+        <section class="hero" aria-labelledby="hero-heading">
+            <div class="hero-content">
+                <h2 id="hero-heading">
+                    Experience The Stadium Energy Live!
+                </h2>
+
+                <p>
+                    Watch your favourite teams compete live in IPL 2026.
+                </p>
+
+                <div class="hero-buttons">
+                    <a href="#matches" class="btn btn-primary">
+                        View Schedule
+                    </a>
+
+                    <a href="booking.html" class="btn btn-secondary">
+                        Book Ticket
+                    </a>
+                </div>
+            </div>
+        </section>
+
+        <section id="matches">
+            <h2>Match Schedule</h2>
+
+            <table class="styled-table">
+                <thead>
+                    <tr>
+                        <th>Match Number</th>
+                        <th>Teams</th>
+                        <th>Date & Time</th>
+                        <th>Venue</th>
+                        <th>Ticket Prices</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    <tr>
+                        <td>Match 01</td>
+                        <td>RCB vs MI</td>
+                        <td>April 5, 2026</td>
+                        <td>Mumbai</td>
+                        <td>₹1,500 - ₹7,500</td>
+                        <td>
+                            <a href="booking.html" class="btn btn-primary">
+                                Book
+                            </a>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section id="my-bookings" class="booking-section" aria-labelledby="my-bookings-heading">
+            <h2 id="my-bookings-heading">My Bookings</h2>
+            <p id="bookings-empty" class="booking-empty" hidden>No tickets booked on this browser yet.</p>
+            <p id="bookings-error" class="booking-error" role="alert" hidden></p>
+            <div id="my-bookings-list" class="ticket-list"></div>
+        </section>
+
+    </main>
+
+    <footer class="footer">
+        <p>
+            © 2026 IPL Ticket Booking. All rights reserved.
+        </p>
+    </footer>
+
+    <script src="app.js" defer></script>
+</body>
+
+</html>
