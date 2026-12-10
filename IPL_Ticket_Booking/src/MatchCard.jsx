@@ -1,17 +1,39 @@
+
 function MatchCard({ match, onBook }) {
   return (
-    <article className="match-card">
-      <div className="match-header">
-        <span className="match-date">{match.date}</span>
-        <span className="match-venue">{match.venue}</span>
-      </div>
-      <h3>{match.teamA} vs {match.teamB}</h3>
-      <p className="price">Starting at ₹{match.price}</p>
-      <button type="button" onClick={() => onBook(match)}>
-        Book Ticket
+    <div className="match-card">
+      <h2>
+        {match.teamA} vs {match.teamB}
+      </h2>
+
+      <p>
+        <strong>Date:</strong> {match.date}
+      </p>
+
+      <p>
+        <strong>Venue:</strong> {match.venue}
+      </p>
+
+      <p>
+        <strong>Ticket Price:</strong> ₹{match.price}
+      </p>
+
+      <p>
+        <strong>Available Seats:</strong>{" "}
+        {match.available_seats}
+      </p>
+
+      <button
+        onClick={onBook}
+        disabled={match.available_seats <= 0}
+      >
+        {match.available_seats <= 0
+          ? "Sold Out"
+          : "Book Tickets"}
       </button>
-    </article>
+    </div>
   );
 }
 
 export default MatchCard;
+s

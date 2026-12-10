@@ -1,78 +1,148 @@
-import { useState } from "react";
+
+import { useCallback, useEffect, useState } from "react";
+import { supabase } from "./supabase";
 import Navbar from "./components/Navbar";
 import Hero from "./components/Hero";
 import MatchCard from "./components/MatchCard";
 import "./App.css";
 
-const MATCHES = [
-  { id: 1, teamA: "RCB", teamB: "CSK", date: "Apr 12, 7:30 PM", venue: "M. Chinnaswamy Stadium", price: 1500 },
-  { id: 2, teamA: "MI", teamB: "KKR", date: "Apr 15, 7:30 PM", venue: "Wankhede Stadium", price: 1200 },
-  { id: 3, teamA: "RR", teamB: "DC", date: "Apr 18, 3:30 PM", venue: "Sawai Mansingh Stadium", price: 900 },
-  { id: 4, teamA: "SRH", teamB: "PBKS", date: "Apr 21, 7:30 PM", venue: "Rajiv Gandhi International Stadium", price: 1000 },
-  { id: 5, teamA: "GT", teamB: "LSG", date: "Apr 22, 7:30 PM", venue: "Narendra Modi Stadium", price: 1300 },
-  { id: 6, teamA: "DC", teamB: "RR", date: "Apr 25, 7:30 PM", venue: "Arun Jaitley Stadium", price: 1000 },
-  { id: 7, teamA: "CSK", teamB: "MI", date: "Apr 28, 7:30 PM", venue: "M. A. Chidambaram Stadium", price: 1400 },
-  { id: 8, teamA: "KKR", teamB: "RCB", date: "May 1, 7:30 PM", venue: "Eden Gardens", price: 1600 },
-  { id: 9, teamA: "PBKS", teamB: "SRH", date: "May 4, 7:30 PM", venue: "Punjab Cricket Association IS Bindra Stadium", price: 1250 },
-  { id: 10, teamA: "LSG", teamB: "GT", date: "May 7, 7:30 PM", venue: "BRSABV Ekana Cricket Stadium", price: 1350 },
-  { id: 11, teamA: "RCB", teamB: "MI", date: "May 10, 7:30 PM", venue: "M. Chinnaswamy Stadium", price: 1500 },
-  { id: 12, teamA: "CSK", teamB: "KKR", date: "May 13, 7:30 PM", venue: "M. A. Chidambaram Stadium", price: 1400 },
-  { id: 13, teamA: "RR", teamB: "PBKS", date: "May 16, 7:30 PM", venue: "Sawai Mansingh Stadium", price: 900 },
-  { id: 14, teamA: "SHR", teamB: "LSG", date: "May 19, 7:30 PM", venue: "ECG Stadium", price: 1100 },
-  { id: 15, teamA: "GT", teamB: "DC", date: "May 22, 7:30 PM", venue: "Narendra Modi Stadium", price: 1300 },
-  { id: 16, teamA: "DC", teamB: "CSK", date: "May 25, 7:30 PM", venue: "Arun Jaitley Stadium", price: 1000 },
-  { id: 17, teamA: "MI", teamB: "RR", date: "May 28, 7:30 PM", venue: "Wankhede Stadium", price: 1200 },
-  { id: 18, teamA: "KKR", teamB: "SHR", date: "May 31, 7:30 PM", venue: "Eden Gardens", price: 1600 },
-  { id: 19, teamA: "PBKS", teamB: "GT", date: "Jun 3, 7:30 PM", venue: "Punjab Cricket Association IS Bindra Stadium", price: 1250 },
-  { id: 20, teamA: "LSG", teamB: "RCB", date: "Jun 6, 7:30 PM", venue: "BRSABV Ekana Cricket Stadium", price: 1350 }
-
-];
-
 function App() {
-  const [bookedMatch, setBookedMatch] = useState(null);
-  const [ticketCount, setTicketCount] = useState(1);
+  const [matches, setMatches] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState("");
 
-  function handleBook(match) {
-    setBookedMatch(match);
-    setTicketCount(1);
-  }
+  // Fetch matches from Supabase
+  const fetchMatches = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg("");
 
-  function handleReset() {
-    setBookedMatch(null);
-  }
+    const { data, error } = await supabase
+      .from("matches")
+      .select("*")
+      .order("id", { ascending: true });
+
+    if (error) {
+      console.error("Supabase Error:", error.message);
+      setErrorMsg(error.message);
+      setLoading(false);
+      return;
+    }
+
+    console.log("SUPABASE MATCHES:", data);
+
+    setMatches(data || []);
+    setLoading(false);
+  }, []);
+
+  // Load matches and listen for database changes
+  useEffect(() => {
+    fetchMatches();
+
+    const channel = supabase
+      .channel("matches-changes")
+      .on(
+        "postgres_changes",
+        {
+          event: "*",
+          schema: "public",
+          table: "matches",
+        },
+        () => {
+          fetchMatches();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [fetchMatches]);
+
+  // Book one ticket
+  const handleBooking = async (match) => {
+    const customerName = window.prompt("Enter your name:");
+
+    if (!customerName || !customerName.trim()) {
+      return;
+    }
+
+    if (match.available_seats <= 0) {
+      alert("Sorry! Tickets are sold out.");
+      return;
+    }
+
+    const { error: bookingError } = await supabase
+      .from("bookings")
+      .insert([
+        {
+          match_id: match.id,
+          customer_name: customerName.trim(),
+          seats: 1,
+        },
+      ]);
+
+    if (bookingError) {
+      console.error("Booking Error:", bookingError.message);
+      alert("Booking failed: " + bookingError.message);
+      return;
+    }
+
+    const { error: updateError } = await supabase
+      .from("matches")
+      .update({
+        available_seats: match.available_seats - 1,
+      })
+      .eq("id", match.id);
+
+    if (updateError) {
+      console.error("Seat Update Error:", updateError.message);
+      alert(
+        "Booking was saved, but seat count update failed. Please contact the administrator."
+      );
+      return;
+    }
+
+    alert("Ticket booked successfully!");
+
+    fetchMatches();
+  };
 
   return (
-    <div className="app">
-      <Navbar
-        selectedTeam={bookedMatch ? `${bookedMatch.teamA} vs ${bookedMatch.teamB}` : null}
-        onResetFilter={handleReset}
-      />
-      <Hero totalMatches={MATCHES.length} />
+    <div className="App">
+      <Navbar />
 
-      <main className="match-grid">
-        {MATCHES.map((match) => (
-          <MatchCard key={match.id} match={match} onBook={handleBook} />
-        ))}
-      </main>
+      <Hero />
 
-      {bookedMatch && (
-        <section className="booking-box">
-          <h2>Booking Selection</h2>
-          <p>
-            <strong>{bookedMatch.teamA} vs {bookedMatch.teamB}</strong> — {bookedMatch.venue}
+      <main className="matches-container">
+        <h1>Upcoming IPL Matches</h1>
+
+        {loading && <p>Loading matches...</p>}
+
+        {errorMsg && (
+          <p className="error-message">
+            Error: {errorMsg}
           </p>
-          <div className="counter">
-            <button type="button" onClick={() => setTicketCount((c) => Math.max(1, c - 1))}>
-              -
-            </button>
-            <span>{ticketCount} Ticket(s)</span>
-            <button type="button" onClick={() => setTicketCount((c) => c + 1)}>
-              +
-            </button>
-          </div>
-          <p>Total: ₹{bookedMatch.price * ticketCount}</p>
-        </section>
-      )}
+        )}
+
+        {!loading && !errorMsg && matches.length === 0 && (
+          <p>No matches available.</p>
+        )}
+
+        <div className="matches-grid">
+          {matches.map((match) => (
+            <MatchCard
+              key={match.id}
+              match={{
+                ...match,
+                teamA: match.team1,
+                teamB: match.team2,
+                date: match.match_date,
+              }}
+              onBook={() => handleBooking(match)}
+            />
+          ))}
+        </div>
+      </main>
     </div>
   );
 }
